@@ -1,0 +1,94 @@
+@import "tailwindcss";
+@import "@fontsource-variable/anybody/standard.css";
+@import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
+
+/* `md` means "words and board side by side". It needs a wide screen, not just a big one: an upright tablet
+   gets the stacked phone layout, because its board would be tiny otherwise. `short` is a phone held sideways. */
+@custom-variant md (@media (width >= 64rem) or ((orientation: landscape) and (width >= 40rem)));
+@custom-variant short (@media (orientation: landscape) and (width >= 40rem) and (height < 30rem));
+
+/* The chess set is the same wood every day. Only the scene reads these two. */
+:root { --boxwood: #f2dcae; --ebony: #2b2320; }
+
+/* One palette per weekday. Both the interface and the 3D scene read these. */
+:root { --field: #b9e2a0; --ink: #0f3320; --light: #f3fadf; --dark: #62ae67; --white: #fffbef; --black: #123f2b; --accent: #ff5c97; --on-accent: #0f3320; }
+[data-colour="0"] { --field: #0f6e6e; --ink: #f3fff9; --light: #d6f4e7; --dark: #38a896; --white: #fffdf2; --black: #06363b; --accent: #ff8a5b; --on-accent: #06363b; }
+[data-colour="1"] { --field: #cdbbf5; --ink: #25104f; --light: #f6f0ff; --dark: #9a78ea; --white: #fff8ea; --black: #2e1465; --accent: #ff5b35; --on-accent: #25104f; }
+[data-colour="2"] { --field: #b9e2a0; --ink: #0f3320; --light: #f3fadf; --dark: #62ae67; --white: #fffbef; --black: #123f2b; --accent: #ff5c97; --on-accent: #0f3320; }
+[data-colour="3"] { --field: #ffa25c; --ink: #3d1108; --light: #ffebd3; --dark: #ec6a33; --white: #fff8ec; --black: #511436; --accent: #2b3be0; --on-accent: #ffffff; }
+[data-colour="4"] { --field: #2a45e0; --ink: #ffffff; --light: #dee5ff; --dark: #7089ff; --white: #ffffff; --black: #0d1557; --accent: #ffd445; --on-accent: #0d1557; }
+[data-colour="5"] { --field: #ffb6c9; --ink: #4b0a2c; --light: #fff0f4; --dark: #f2709a; --white: #fffaf5; --black: #5e0f3b; --accent: #12a683; --on-accent: #2a0418; }
+[data-colour="6"] { --field: #ffdb52; --ink: #2d2453; --light: #fff8d8; --dark: #e59a00; --white: #fffdf4; --black: #2d2453; --accent: #ee3f96; --on-accent: #1d153b; }
+
+@theme inline {
+  --color-field: var(--field);
+  --color-ink: var(--ink);
+  --color-light: var(--light);
+  --color-dark: var(--dark);
+  --color-white: var(--white);
+  --color-black: var(--black);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --font-display: "Anybody Variable", sans-serif;
+  --font-sans: "Atkinson Hyperlegible Next Variable", sans-serif;
+}
+
+@layer base {
+  html { background: var(--field); color: var(--ink); font-size: 106.25%; scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+  body { min-height: 100dvh; line-height: 1.5; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 800; line-height: 0.98; letter-spacing: -0.02em; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+  button:not(:disabled), [role="button"] { cursor: pointer; }
+  /* Fingers need 44 px. Small links and buttons stay as they look, but can be hit a little outside their edges. */
+  @media (pointer: coarse) {
+    a, button { position: relative; }
+    a::after, button::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+  }
+}
+
+/* The page sits on top of the canvas, so only real controls may catch the pointer. */
+#root { position: relative; min-height: 100dvh; }
+[data-slot] { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+[data-slot="play"] { touch-action: none; }
+
+/* Buttons are board tiles: they stand proud of the page and go down when pressed. */
+@utility tile {
+  --face: var(--light);
+  --edge: color-mix(in oklab, var(--face), var(--black) 45%);
+  --rise: 5px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.55em;
+  padding: 0.62em 1.05em; border-radius: 10px;
+  background: var(--face); color: var(--black);
+  font-weight: 700; line-height: 1.15; text-align: center;
+  box-shadow: 0 var(--rise) 0 var(--edge);
+  transform: translateY(calc(var(--rise) * -1));
+  transition: transform 0.12s, box-shadow 0.12s, background-color 0.2s, opacity 0.2s;
+  &:hover:not(:disabled) { --rise: 8px; }
+  &:active:not(:disabled), &[aria-pressed="true"], &[aria-checked="true"] { --rise: 1px; }
+  &[aria-pressed="true"], &[aria-checked="true"] { --face: var(--accent); color: var(--on-accent); }
+  &:disabled { opacity: 0.45; }
+}
+@utility tile-accent { --face: var(--accent); color: var(--on-accent); }
+
+/* Type that slides open along its width axis, the way a rook slides along a rank. */
+@utility stretch-line { display: block; white-space: nowrap; width: max-content; font-stretch: var(--w, 100%); transition: font-stretch 0.9s cubic-bezier(0.2, 0.9, 0.2, 1); }
+@utility slide-type { font-stretch: 78%; transition: font-stretch 0.5s cubic-bezier(0.2, 0.9, 0.2, 1); }
+a:hover > .slide-type, a:focus-visible > .slide-type { font-stretch: 122%; }
+
+/* The two places every page is made of. The board is pinned rather than sticky, see BoardSlot. */
+@utility words { @variant md { width: clamp(16rem, 34vw, 34rem); } }
+@utility board-side { @variant md { position: fixed; inset: 5.5rem 2.5rem 2rem calc(clamp(16rem, 34vw, 34rem) + 5rem); } @variant short { inset: 3.4rem 1rem 0.8rem calc(clamp(16rem, 34vw, 34rem) + 3.5rem); } }
+/* Words wait a moment on a new page, so the board has moved out from under them. */
+@utility arrive { animation: arrive 0.4s 0.16s both ease-out; }
+@keyframes arrive { from { opacity: 0; } }
+
+@utility appear { animation: appear 0.35s both cubic-bezier(0.2, 0.9, 0.2, 1); }
+@keyframes appear { from { opacity: 0; transform: translateY(8px); } }
+@keyframes hop { 25% { transform: translateY(-22%) scale(0.96, 1.05); } 50% { transform: none; } 70% { transform: translateY(-9%); } 100% { transform: none; } }
+@keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(0.08); } }
+@keyframes breathe { 50% { transform: scale(0.82); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

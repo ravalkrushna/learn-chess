@@ -1,0 +1,135 @@
+import type { Chess } from 'chess.js'
+import { useEffect, useRef, useState } from 'react'
+import { OPPONENTS } from '../data/opponents'
+import { askBot } from '../lib/ask-bot'
+import { board, useBoard } from '../lib/board'
+import { advice, helper, objection, opening } from '../lib/coach'
+import { useProgress } from '../lib/progress'
+import { checked, hanging, load, NAME, parseUci, START, VALUE } from '../lib/rules'
+import { sound } from '../lib/sound'
+import type { Color, Square } from '../lib/types'
+import { Guide } from './guide'
+import type { Mood } from './pip'
+
+type Props = {
+  foe: (typeof OPPONENTS)[number]; me?: Color; fen?: string
+  /** First pawn to the far side wins. */
+  race?: boolean
+  /** Shown until you make your first move. */
+  intro?: string
+  /** Pip stays at your side: says what matters most each turn, and stops you before a mistake instead of after it. */
+  coach?: boolean
+  /** Where to go once the game is over. */
+  next?: { label: string; go: () => void }
+}
+
+/** A game against the computer. */
+export function GameTable({ foe, me = 'w', fen = START, race, intro, coach, next }: Props) {
+  const g = useRef<Chess>(null!), alive = useRef(0), warned = useRef(false), idea = useRef<{ fen: string; say?: string; move: Promise<string | null> }>(undefined), idle = useRef<ReturnType<typeof setTimeout>>(undefined), main = useRef<HTMLButtonElement>(null)
+  const [say, setSay] = useState<[string, Mood?]>(['']), [over, setOver] = useState<'won' | 'not' | null>(null)
+  const [busy, setBusy] = useState(false), [moved, setMoved] = useState(false), [round, setRound] = useState(0)
+  useEffect(() => { if (over) main.current?.focus({ preventScroll: true }) }, [over])
+
+  /** Pip says something, and `at` is the piece he means. */
+  const tell = (words: [string, Mood?], at?: Square) => { board.about(...(at ? [at] : [])); setSay(words) }
+
+  /** Returns true when the game has ended, and says how. */
+  const ended = () => {
+    const c = g.current, last = c.history({ verbose: true }).at(-1), home = race && last?.promotion
+    if (!home && !c.isGameOver()) return false
+    alive.current++ // anything still being thought about no longer matters
+    const won = home ? last.color === me : c.isCheckmate() && c.turn() !== me
+    setBusy(false); setOver(won ? 'won' : 'not'); useBoard.setState({ side: null })
+    if (won) { useProgress.getState().beat(foe.id); setTimeout(sound.win, 700); board.wave(last!.to, 1.1) }
+    tell(won ? [home ? 'You got there first. You win!' : 'Checkmate! You won!', 'happy']
+      : home || c.isCheckmate() ? [`${foe.name} got us this time. That happens to everyone!`, 'oops']
+      : c.isStalemate() ? ['Nobody can win now: no check, and no way to move. It’s a draw.', 'oops'] : ['Nobody can win this one any more. It’s a draw.', 'oops'])
+    return true
+  }
+
+  /** The move worth showing here, thought out once per position. Pip's words come from the same move, so they can't disagree. */
+  const think = (c: Chess) => {
+    const fen = c.fen()
+    if (idea.current?.fen === fen) return idea.current
+    const start = coach && !race ? opening(c) : undefined
+    return (idea.current = { fen, say: start?.say, move: start ? Promise.resolve(start.u) : askBot(fen, helper(fen, race)) })
+  }
+  const help = async () => {
+    const turn = alive.current, u = await think(g.current).move
+    if (!u || turn !== alive.current) return
+    const { from, to } = parseUci(u)
+    if (useBoard.getState().selected !== from) board.drop()
+    useBoard.setState({ hand: { from, to } })
+  }
+  /** En passant is taught in level 4. Until then nobody plays it: a pawn that vanishes for no reason is no fun. */
+  const simple = (c: Chess) => {
+    const fen = c.fen(), plain = load(fen.replace(/ [a-h][36] /, ' - '))
+    return race && plain.fen() !== fen && plain.moves().length ? plain : c
+  }
+  const settle = () => { g.current = simple(g.current); useBoard.setState({ fen: g.current.fen() }) }
+  const yourTurn = async (words?: [string, Mood?]) => {
+    const turn = alive.current, c = g.current
+    warned.current = false; setBusy(false); if (words) tell(words); useBoard.setState({ side: me })
+    clearTimeout(idle.current); if (!coach) return
+    idle.current = setTimeout(help, 20_000)
+    const { say, move } = think(c), u = await move
+    if (words || turn !== alive.current) return
+    const tip = say ? { say, at: parseUci(u!).from } : advice(c, me, race, u)
+    tell([tip.say], tip.at)
+  }
+
+  const reply = async () => {
+    const turn = ++alive.current
+    setBusy(true); useBoard.setState({ side: null })
+    // Pip thinks ahead while the opponent pauses, so the words are there the moment it's your turn.
+    const ahead = async (u: string | null) => { if (coach && u) { const c = load(g.current.fen()); c.move(parseUci(u)); await think(simple(c)).move } return u }
+    const [u] = await Promise.all([askBot(g.current.fen(), foe.level).then(ahead), new Promise(r => setTimeout(r, 850))])
+    if (turn !== alive.current || !u) return
+    g.current.move(parseUci(u)); board.play(u)
+    if (ended()) return
+    settle(); void yourTurn(coach ? undefined : [g.current.isCheck() ? 'You’re in check. Make your king safe.' : 'Your move.'])
+  }
+
+  const onMove = (u: string) => {
+    // Whatever the hand has just shown is fine, or nobody would trust it.
+    const { hand } = useBoard.getState(), shown = !!hand && u.startsWith(hand.from + hand.to), no = coach && objection(g.current, u, race)
+    if (no && (no.firm || !(warned.current || shown))) {
+      warned.current = true; sound.wrong(); useBoard.setState({ hand: null }); board.mark({ [no.at]: 'danger' }, no.at)
+      return tell([no.say, 'oops'], no.who)
+    }
+    clearTimeout(idle.current)
+    g.current.move(parseUci(u)); board.play(u); setMoved(true)
+    if (ended()) return
+    const loose = !coach && hanging(g.current, me).find(h => VALUE[h.type] >= 3)
+    tell(loose ? [`Careful, your ${NAME[loose.type]} can be taken now.`, 'oops'] : [`${foe.name} is thinking…`, 'think'], loose ? loose.square : undefined)
+    settle(); void reply()
+  }
+
+  useEffect(() => {
+    g.current = load(fen); setOver(null); setMoved(false)
+    board.show(fen, { side: me === 'w' ? me : null, flip: me === 'b', onMove, onNo: (why, at) => tell([why], at) })
+    if (me === 'b') { tell([`${foe.name} goes first.`]); void reply() } else void yourTurn([intro ?? 'You’re white, so you go first.'])
+    // The counter also cancels a reply that is still being thought about.
+    return () => { alive.current++; clearTimeout(idle.current) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [round])
+
+  const undo = () => {
+    alive.current++
+    const c = g.current
+    c.undo(); if (c.turn() !== me) c.undo()
+    if (c.turn() !== me) { setRound(r => r + 1); return }
+    board.jump(c.fen(), checked(c)); setOver(null); void yourTurn(['Taken back. Have another look.'])
+  }
+  const restart = () => setRound(r => r + 1)
+
+  return (
+    <Guide say={say[0]} mood={say[1]}>
+      {over === 'won' && next ? <button ref={main} className="tile tile-accent px-8 py-4 text-xl" onClick={next.go}>{next.label}</button>
+        : over ? <button ref={main} className="tile tile-accent px-8 py-4 text-xl" onClick={restart}>{over === 'won' ? 'Play again' : 'Try again'}</button>
+        : <button className="tile text-lg" onClick={help} disabled={busy}>Show me</button>}
+      {!coach && moved && over !== 'won' && <button className="tile text-lg" onClick={undo}>Take it back</button>}
+      {over === 'not' && next && <button className="font-semibold underline decoration-2 underline-offset-4" onClick={next.go}>Skip this game</button>}
+    </Guide>
+  )
+}
