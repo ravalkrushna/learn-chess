@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { board, useBoard } from './board'
+import { board, inDanger, useBoard } from './board'
 import { START } from './rules'
 
 const RACE = '4k3/3ppp2/8/8/8/8/2PPPP2/4K3 w - - 0 1'
@@ -30,5 +30,19 @@ describe('a press where a tall piece covers the square behind it', () => {
   test('is simply the square when no piece is in the way', () => {
     expect(board.meant('a5')).toBe('a5')
     expect(board.meant(null)).toBeNull()
+  })
+})
+
+describe('Pip worries about the piece you pick up', () => {
+  const HUNG = '4k3/8/8/3p4/4N3/8/8/R3K3 w - - 0 1'
+  test('when it can be taken where it stands', () => {
+    board.show(HUNG, { side: 'w' }); board.pick('e4')
+    expect(inDanger(useBoard.getState())).toBe(true)
+  })
+  test('but not when it is safe, or when nothing is picked up', () => {
+    board.show(HUNG, { side: 'w' })
+    expect(inDanger(useBoard.getState())).toBe(false)
+    board.pick('a1')
+    expect(inDanger(useBoard.getState())).toBe(false)
   })
 })

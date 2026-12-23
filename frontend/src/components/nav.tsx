@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'wouter'
 import { dayKey, streak } from '../lib/day'
-import { currentLevel, isNew, isOpen } from '../lib/journey'
+import { currentLevel, inLesson, isNew, isOpen } from '../lib/journey'
 import { useProgress } from '../lib/progress'
 import { Glyph } from './glyph'
 
@@ -9,7 +9,7 @@ const LINKS = [['/learn', 'Learn', 'p'], ['/daily', 'Daily', 'k'], ['/play', 'Pl
 /** Beginners get no menu at all: there is one way to go, and the page already points at it. */
 export function Nav() {
   const [path] = useLocation(), p = useProgress(), n = streak(p.active, dayKey())
-  if (/^\/(learn|level)\/./.test(path)) return null // a lesson has its own bar, see LessonBar
+  if (inLesson(path)) return null // a lesson has its own bar, see LessonBar
   return (
     <header className="pointer-events-none relative z-20 flex h-16 items-center justify-between px-5 md:h-20 md:px-10 short:h-13">
       <Link href="/" className="pointer-events-auto font-display text-2xl font-extrabold tracking-tight [font-stretch:120%]">Passant</Link>

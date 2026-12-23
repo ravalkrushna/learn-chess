@@ -39,6 +39,9 @@ const OPENING: [say: string, type: PieceSymbol, moves: string[]][] = [
   ['Now let a bishop out.', 'b', ['f1c4', 'f1b5', 'f1e2', 'f1d3']],
   ['You can castle now, to keep your king safe.', 'k', ['e1g1', 'e1c1']],
 ]
+/** Why nobody won. */
+export const drawn = (c: Chess) => (c.isStalemate() ? 'Nobody can win now: no check, and no way to move. It’s a draw.' : 'Nobody can win this one any more. It’s a draw.')
+
 const big = (h: { type: PieceSymbol }) => VALUE[h.type] >= 3
 
 /** The next opening step, as words and a move that belong together. Nothing when something more urgent is going on. */

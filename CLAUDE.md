@@ -29,6 +29,8 @@ To start over as a newcomer, run `localStorage.removeItem('passant')` in the con
 - **`components/guide.tsx` is the only place words and buttons go** in lessons, puzzles and games: Pip, one sentence, one
   button. Lessons and levels have `LessonBar` where other pages have the menu.
 - **The hand** is `useBoard.setState({ hand: { from, to } })`. `scene/hand.tsx` moves it, and only those two squares light up.
+- **Pip's face** is `components/pip.tsx`. `scene/gaze.tsx` turns his eyes (`#eyes`) towards the piece being moved, `inDanger` in `lib/board.ts` makes him
+  worry, and tapping him reads his sentence aloud (`speak` in `lib/sound.ts`), unless the sound is off.
 - **Every piece Pip names wears a name tag** (`components/name-tags.tsx`, moved by `scene/pieces.tsx`). `named` in `lib/rules.ts` finds
   the piece from the sentence. When that isn't clear ("a pawn", "he"), a step says which squares in `about`, and a game passes
   the square to `tell`. A test fails if a lesson names a piece and nothing on the board is tagged.
@@ -47,6 +49,11 @@ To start over as a newcomer, run `localStorage.removeItem('passant')` in the con
 - **A lesson with a `foe` is a game**, run by `components/game-table.tsx`. With `coach`, `lib/coach.ts` picks what Pip says
   each turn (`opening`, then `advice`), and which moves to question (`objection`). Pip's words are made from the same move the
   hand would show (`think` in the game table). Keep it that way: when they disagreed, neither could be trusted.
+- **Films** are data (`Reel` in `data/games.ts`) played by `components/projector.tsx`. `homeMovie` in `lib/film.ts` makes one from a game that was just won.
+  The projector then takes the place of the game on the same page, and its last button is the game's own "Next", so the lesson still gets finished.
+- **Two people at one screen** is `components/friend-table.tsx`. It has no computer in it, and turns the board with `flip`.
+- **A shared puzzle** is `/puzzle/:id`. `lib/share.ts` makes the link and finds the puzzle, in the daily set or in the bank. Don't remove puzzles
+  from either file, or links people have sent stop working.
 - **Pieces and icons share one source**, the half outlines in `data/profiles.ts`. The knight's and bishop's heads can't be
   turned on a lathe, so `scripts/sculpt.ts` bakes them into `data/sculpted.json`.
 - **Colours are CSS variables** in `index.css`, one set per `data-colour` weekday. The scene reads them from there.
@@ -76,9 +83,11 @@ To start over as a newcomer, run `localStorage.removeItem('passant')` in the con
   board that sits inside a scrolling page, or phones can't scroll past it.
 - `polar` in `SHOTS.play` is a compromise: higher up and real pieces are only circles, lower and the king hides the pawn
   in front of it.
-- Pieces keep `--boxwood` and `--ebony` every day. Only the board and the page change colour.
+- Pieces don't change colour with the day, only when the visitor picks another set. Sets are listed in `data/sets.ts` and coloured in `index.css`
+  (`--boxwood` and `--ebony` under `data-pieces`). A new one has to be readable on all seven boards: a test checks the dark side, look at the light side yourself.
 - Teaching boards often have no kings. Load them with `load()` from `lib/rules.ts`, not `new Chess(fen)`.
 - `lib/bot.ts` uses chess.js private methods for speed. Run the bot test after upgrading chess.js.
+- The address stays `/play` from choosing an opponent to the end of the film, so `routes/play.tsx` scrolls to the top itself.
 - Changing the shape of saved progress needs a new `version` and a step in `migrate` (`lib/progress.ts`).
 - Link previews need the full URL of `og:image`. `vite.config.ts` fills it in from `VERCEL_PROJECT_PRODUCTION_URL`, so system
   environment variables have to be on in the Vercel project. A local build keeps the relative path.

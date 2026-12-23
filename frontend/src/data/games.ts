@@ -1,12 +1,14 @@
 import type { Shot } from '../lib/types'
 
-export type Film = {
-  id: string; title: string; year: string; players: string; blurb: string; moves: string
+/** What the projector needs. `fen` is where it starts, if not at the beginning, and `flip` shows it from black's side. */
+export type Reel = {
+  title: string; moves: string; fen?: string; flip?: boolean
   /** Keyed by ply. 0 is the opening shot. */
   captions: Record<number, string>
   /** Close-ups by ply. Everything else uses the slow orbit. */
   shots: Record<number, Partial<Shot>>
 }
+export type Film = Reel & { id: string; year: string; players: string; blurb: string }
 
 export const FILMS: Film[] = [
   {

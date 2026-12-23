@@ -14,6 +14,10 @@ next to the board. A real user felt overwhelmed, so these rules now come before 
   played, once. After that it is the learner's choice. Only stalemate is refused every time.
   An impossible move isn't a mistake: the piece goes back and Pip says why.
 
+**Pip is alive, but never in the way.** His eyes follow the piece being moved and he looks worried when it can be taken. Tap him and he reads his
+sentence out loud, which helps children who can't read yet. He only speaks when tapped: a page that starts talking by itself is
+embarrassing on a bus. The two small sound waves next to his head are the only sign of it, because a button would be a second thing to press.
+
 **The pieces are a real tournament (Staunton) set.** They used to be abstract shapes that showed how each piece moves.
 That was clever, but people want to learn the pieces they will meet on every other board. The tiles that light up show how
 a piece moves instead. The board is seen from lower down than before, because from above real pieces are only circles.
@@ -55,6 +59,16 @@ was fun once and in the way ever after, so the physics went too.
 - Three puzzles a day, the same for everyone, easy to hard.
 - Any day you finish something fills a square on a personal 64-square board, in that day's colour. A missed day leaves
   no hole. The streak is shown, but losing it never takes anything away.
+
+- Beating an opponent for the first time wins another colour for the pieces. Only the colour changes, never the shape: people still have to
+  recognise the pieces on every other board. White stays light and black stays dark, because Pip says "you're white".
+
+**Your win is a film.** After winning, "Watch your win" plays it back like the famous games, with the camera closing in on the king. It is a
+link under the button, so going on is still the obvious thing to do.
+
+**Friends come in two ways, both without a server.** A solved puzzle can be sent as a link that opens that very puzzle, and ends with one
+button, "Learn with Pip". And two people can play on one screen, where the board turns to whoever's move it is. Online games
+would need accounts and a server, and nobody has asked for them.
 
 **Lessons are never locked.** People arrive knowing different amounts. "I've played before" asks how much, and
 starts you at level 0, 2, 4 or 7.

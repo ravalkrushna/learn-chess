@@ -4,7 +4,9 @@ import { GameTable } from '../components/game-table'
 import { Guide } from '../components/guide'
 import { LessonBar } from '../components/lesson-bar'
 import { LevelEnd } from '../components/level-end'
+import { Projector } from '../components/projector'
 import { Workspace } from '../components/workspace'
+import type { Reel } from '../data/games'
 import { LESSONS, LEVELS } from '../data/lessons'
 import { OPPONENTS } from '../data/opponents'
 import { useStep } from '../hooks/use-step'
@@ -19,7 +21,7 @@ export function Lesson({ id }: { id: string }) {
 }
 
 function Run({ lesson }: { lesson: LessonType }) {
-  const [, go] = useLocation(), n = levelOf(lesson.id), [climb, setClimb] = useState<[number, number]>()
+  const [, go] = useLocation(), n = levelOf(lesson.id), [climb, setClimb] = useState<[number, number]>(), [film, setFilm] = useState<Reel>()
 
   /** Straight on to the next lesson, unless that was the last one of the level. */
   const complete = () => {
@@ -32,12 +34,13 @@ function Run({ lesson }: { lesson: LessonType }) {
   }
 
   if (climb) return <><div className="h-16 md:h-20" /><Workspace shot={SHOTS.map} playable={false}><LevelEnd n={n} from={climb[0]} to={climb[1]} /></Workspace></>
+  if (film) return <Projector film={film} next={{ label: 'Next', go: complete }} />
   if ('steps' in lesson) return <Exercise lesson={lesson} complete={complete} />
   return (
     <>
       <LessonBar title={lesson.title} />
       <Workspace shot={SHOTS.play}>
-        <GameTable coach foe={OPPONENTS.find(o => o.id === lesson.foe)!} fen={lesson.fen} race={lesson.race} intro={lesson.say} next={{ label: 'Next', go: complete }} />
+        <GameTable coach foe={OPPONENTS.find(o => o.id === lesson.foe)!} fen={lesson.fen} race={lesson.race} intro={lesson.say} next={{ label: 'Next', go: complete }} onWatch={setFilm} />
       </Workspace>
     </>
   )

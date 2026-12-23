@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber'
 import { useEffect } from 'react'
 import { useBoard } from '../../lib/board'
 import { Awake } from './awake'
+import { Gaze } from './gaze'
 import { Hand } from './hand'
 import { Input } from './input'
 import { warmUp } from './piece-geometry'
@@ -41,6 +42,7 @@ export function Scene() {
       <Pieces />
       <Pearls />
       <Hand />
+      <Gaze />
       <mesh rotation-x={-Math.PI / 2} position-y={-0.72} receiveShadow><planeGeometry args={[13, 13]} /><shadowMaterial color={c.black} opacity={0.24} /></mesh>
     </Canvas>
   )

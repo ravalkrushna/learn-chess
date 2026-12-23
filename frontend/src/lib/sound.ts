@@ -43,3 +43,17 @@ export const sound = {
   right: () => [0, 2, 4].forEach((n, i) => tone(SCALE[n], i * 0.07, 0.5, 0.12)),
   win: () => [0, 2, 3, 5, 7].forEach((n, i) => tone(SCALE[n], i * 0.09, 0.9, 0.13)),
 }
+
+/** Not every browser can talk. */
+export const canSpeak = 'speechSynthesis' in globalThis
+let line: SpeechSynthesisUtterance | undefined // kept, because Safari forgets to say when a line it no longer knows has ended
+
+/** Reads a sentence out loud with the browser's own voice, a little higher and slower than usual: he's small, and it's for beginners. */
+export function speak(text: string, end: () => void) {
+  hush()
+  const u = line = new SpeechSynthesisUtterance(text)
+  u.lang = 'en-US'; u.pitch = 1.35; u.rate = 0.92
+  u.onend = u.onerror = () => { if (line === u) end() }
+  speechSynthesis.speak(u)
+}
+export function hush() { if (line) { line = undefined; speechSynthesis.cancel() } }

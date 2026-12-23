@@ -8,6 +8,7 @@ import { COLOURWAYS, dayKey, dayNumber, streak, todaysColour } from '../lib/day'
 import { isOpen, type Row } from '../lib/journey'
 import { useProgress } from '../lib/progress'
 import { START } from '../lib/rules'
+import { share as send } from '../lib/share'
 import { SHOTS } from '../lib/stage'
 import { sound } from '../lib/sound'
 
@@ -42,7 +43,7 @@ function Result({ day, tries }: { day: string; tries: number[] }) {
   }, [])
   const share = async () => {
     const text = `Passant, ${day}: ${title()}\n${tries.map(t => (t === 1 ? '🟩' : t < 4 ? '🟨' : '🟧')).join('')}\n${n} day${n > 1 ? 's' : ''} running\n${location.origin}/daily`
-    try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000) } } catch { /* the visitor closed the share sheet */ }
+    if (await send(text)) { setCopied(true); setTimeout(() => setCopied(false), 2000) }
   }
   return (
     <div className="appear">

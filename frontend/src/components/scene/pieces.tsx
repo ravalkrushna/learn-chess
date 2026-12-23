@@ -3,6 +3,7 @@ import gsap from 'gsap'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { type Group, type Mesh, MeshStandardMaterial, Vector3 } from 'three'
 import { board, type Gone, useBoard } from '../../lib/board'
+import { useProgress } from '../../lib/progress'
 import { dist, xy } from '../../lib/rules'
 import { sound } from '../../lib/sound'
 import { calm, drag, tileY } from '../../lib/stage'
@@ -18,7 +19,7 @@ const top = (type: BoardPiece['type']) => { const g = pieceGeometry(type); if (!
 
 type Materials = Record<'w' | 'b', MeshStandardMaterial>
 function useMaterials(): Materials {
-  const c = useColours()
+  const c = useColours(useProgress(s => s.pieces))
   return useMemo(() => ({
     w: new MeshStandardMaterial({ color: c.boxwood, roughness: 0.4 }),
     b: new MeshStandardMaterial({ color: c.ebony, roughness: 0.32 }),

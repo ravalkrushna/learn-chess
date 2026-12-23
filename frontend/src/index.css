@@ -7,8 +7,12 @@
 @custom-variant md (@media (width >= 64rem) or ((orientation: landscape) and (width >= 40rem)));
 @custom-variant short (@media (orientation: landscape) and (width >= 40rem) and (height < 30rem));
 
-/* The chess set is the same wood every day. Only the scene reads these two. */
-:root { --boxwood: #f2dcae; --ebony: #2b2320; }
+/* The pieces, white and black. They don't change with the day, only when you pick another set (data/sets.ts). Pip wears it too. */
+:root, [data-pieces="wood"] { --boxwood: #f2dcae; --ebony: #2b2320; }
+[data-pieces="stone"] { --boxwood: #cfd6da; --ebony: #27323b; }
+[data-pieces="meadow"] { --boxwood: #d5e59a; --ebony: #14351f; }
+[data-pieces="brick"] { --boxwood: #ffc7a3; --ebony: #541812; }
+[data-pieces="gold"] { --boxwood: #ffd766; --ebony: #2c1048; }
 
 /* One palette per weekday. Both the interface and the 3D scene read these. */
 :root { --field: #b9e2a0; --ink: #0f3320; --light: #f3fadf; --dark: #62ae67; --white: #fffbef; --black: #123f2b; --accent: #ff5c97; --on-accent: #0f3320; }
@@ -87,6 +91,7 @@ a:hover > .slide-type, a:focus-visible > .slide-type { font-stretch: 122%; }
 @keyframes appear { from { opacity: 0; transform: translateY(8px); } }
 @keyframes hop { 25% { transform: translateY(-22%) scale(0.96, 1.05); } 50% { transform: none; } 70% { transform: translateY(-9%); } 100% { transform: none; } }
 @keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(0.08); } }
+@keyframes talk { from { transform: scaleY(0.25); } }
 @keyframes breathe { 50% { transform: scale(0.82); } }
 
 @media (prefers-reduced-motion: reduce) {

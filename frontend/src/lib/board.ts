@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { checked, diffPieces, load, NAME, parseUci } from './rules'
+import { checked, diffPieces, hanging, load, NAME, parseUci } from './rules'
 import type { BoardPiece, Color, Mark, Marks, PieceSymbol, Square } from './types'
 
 /** `by` is where the piece that took it came from. */
@@ -52,6 +52,9 @@ export function targets(s: Pick<Board, 'fen' | 'selected' | 'side' | 'only'>): M
   for (const m of load(s.fen).moves({ square: s.selected, verbose: true })) out[m.to] = m.captured ? 'take' : 'move'
   return out
 }
+
+/** The piece you have picked up could be taken where it stands. */
+export const inDanger = (s: Pick<Board, 'fen' | 'selected' | 'side'>) => !!s.selected && !!s.side && hanging(load(s.fen), s.side).some(h => h.square === s.selected)
 
 const idsAt = (pieces: BoardPiece[], squares: Square[] = []) => pieces.filter(p => squares.includes(p.square)).map(p => p.id)
 

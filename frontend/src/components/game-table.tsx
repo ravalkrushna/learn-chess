@@ -1,9 +1,11 @@
 import type { Chess } from 'chess.js'
 import { useEffect, useRef, useState } from 'react'
+import type { Reel } from '../data/games'
 import { OPPONENTS } from '../data/opponents'
 import { askBot } from '../lib/ask-bot'
 import { board, useBoard } from '../lib/board'
-import { advice, helper, objection, opening } from '../lib/coach'
+import { advice, drawn, helper, objection, opening } from '../lib/coach'
+import { homeMovie } from '../lib/film'
 import { useProgress } from '../lib/progress'
 import { checked, hanging, load, NAME, parseUci, START, VALUE } from '../lib/rules'
 import { sound } from '../lib/sound'
@@ -21,10 +23,14 @@ type Props = {
   coach?: boolean
   /** Where to go once the game is over. */
   next?: { label: string; go: () => void }
+  /** Shows the game you just won as a film. */
+  onWatch: (film: Reel) => void
 }
 
 /** A game against the computer. */
-export function GameTable({ foe, me = 'w', fen = START, race, intro, coach, next }: Props) {
+export function GameTable({ foe, me = 'w', fen = START, race, intro, coach, next, onWatch }: Props) {
+  /** Every move so far. The game itself forgets them when `simple` steps in. */
+  const log = useRef<string[]>([])
   const g = useRef<Chess>(null!), alive = useRef(0), warned = useRef(false), idea = useRef<{ fen: string; say?: string; move: Promise<string | null> }>(undefined), idle = useRef<ReturnType<typeof setTimeout>>(undefined), main = useRef<HTMLButtonElement>(null)
   const [say, setSay] = useState<[string, Mood?]>(['']), [over, setOver] = useState<'won' | 'not' | null>(null)
   const [busy, setBusy] = useState(false), [moved, setMoved] = useState(false), [round, setRound] = useState(0)
@@ -40,10 +46,11 @@ export function GameTable({ foe, me = 'w', fen = START, race, intro, coach, next
     alive.current++ // anything still being thought about no longer matters
     const won = home ? last.color === me : c.isCheckmate() && c.turn() !== me
     setBusy(false); setOver(won ? 'won' : 'not'); useBoard.setState({ side: null })
+    const first = won && !coach && !useProgress.getState().beaten.includes(foe.id)
     if (won) { useProgress.getState().beat(foe.id); setTimeout(sound.win, 700); board.wave(last!.to, 1.1) }
-    tell(won ? [home ? 'You got there first. You win!' : 'Checkmate! You won!', 'happy']
+    tell(won ? [home ? 'You got there first. You win!' : first ? 'Checkmate! You won new colours for your pieces. Find them under Play.' : 'Checkmate! You won!', 'happy']
       : home || c.isCheckmate() ? [`${foe.name} got us this time. That happens to everyone!`, 'oops']
-      : c.isStalemate() ? ['Nobody can win now: no check, and no way to move. It’s a draw.', 'oops'] : ['Nobody can win this one any more. It’s a draw.', 'oops'])
+      : [drawn(c), 'oops'])
     return true
   }
 
@@ -85,7 +92,7 @@ export function GameTable({ foe, me = 'w', fen = START, race, intro, coach, next
     const ahead = async (u: string | null) => { if (coach && u) { const c = load(g.current.fen()); c.move(parseUci(u)); await think(simple(c)).move } return u }
     const [u] = await Promise.all([askBot(g.current.fen(), foe.level).then(ahead), new Promise(r => setTimeout(r, 850))])
     if (turn !== alive.current || !u) return
-    g.current.move(parseUci(u)); board.play(u)
+    log.current.push(g.current.move(parseUci(u)).san); board.play(u)
     if (ended()) return
     settle(); void yourTurn(coach ? undefined : [g.current.isCheck() ? 'You’re in check. Make your king safe.' : 'Your move.'])
   }
@@ -98,7 +105,7 @@ export function GameTable({ foe, me = 'w', fen = START, race, intro, coach, next
       return tell([no.say, 'oops'], no.who)
     }
     clearTimeout(idle.current)
-    g.current.move(parseUci(u)); board.play(u); setMoved(true)
+    log.current.push(g.current.move(parseUci(u)).san); board.play(u); setMoved(true)
     if (ended()) return
     const loose = !coach && hanging(g.current, me).find(h => VALUE[h.type] >= 3)
     tell(loose ? [`Careful, your ${NAME[loose.type]} can be taken now.`, 'oops'] : [`${foe.name} is thinking…`, 'think'], loose ? loose.square : undefined)
@@ -106,7 +113,7 @@ export function GameTable({ foe, me = 'w', fen = START, race, intro, coach, next
   }
 
   useEffect(() => {
-    g.current = load(fen); setOver(null); setMoved(false)
+    g.current = load(fen); log.current = []; setOver(null); setMoved(false)
     board.show(fen, { side: me === 'w' ? me : null, flip: me === 'b', onMove, onNo: (why, at) => tell([why], at) })
     if (me === 'b') { tell([`${foe.name} goes first.`]); void reply() } else void yourTurn([intro ?? 'You’re white, so you go first.'])
     // The counter also cancels a reply that is still being thought about.
@@ -119,7 +126,7 @@ export function GameTable({ foe, me = 'w', fen = START, race, intro, coach, next
     const c = g.current
     c.undo(); if (c.turn() !== me) c.undo()
     if (c.turn() !== me) { setRound(r => r + 1); return }
-    board.jump(c.fen(), checked(c)); setOver(null); void yourTurn(['Taken back. Have another look.'])
+    log.current = c.history(); board.jump(c.fen(), checked(c)); setOver(null); void yourTurn(['Taken back. Have another look.'])
   }
   const restart = () => setRound(r => r + 1)
 
@@ -129,6 +136,7 @@ export function GameTable({ foe, me = 'w', fen = START, race, intro, coach, next
         : over ? <button ref={main} className="tile tile-accent px-8 py-4 text-xl" onClick={restart}>{over === 'won' ? 'Play again' : 'Try again'}</button>
         : <button className="tile text-lg" onClick={help} disabled={busy}>Show me</button>}
       {!coach && moved && over !== 'won' && <button className="tile text-lg" onClick={undo}>Take it back</button>}
+      {over === 'won' && <button className="font-semibold underline decoration-2 underline-offset-4" onClick={() => onWatch(homeMovie(fen, log.current, { me, foe: foe.name }))}>Watch your win</button>}
       {over === 'not' && next && <button className="font-semibold underline decoration-2 underline-offset-4" onClick={next.go}>Skip this game</button>}
     </Guide>
   )

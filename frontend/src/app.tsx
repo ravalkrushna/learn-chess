@@ -12,6 +12,7 @@ import { Learn } from './routes/learn'
 import { Lesson } from './routes/lesson'
 import { Level } from './routes/level'
 import { Play } from './routes/play'
+import { Shared } from './routes/shared'
 import { Start } from './routes/start'
 import { FilmPage, Watch } from './routes/watch'
 
@@ -59,6 +60,7 @@ export function App() {
           <Route path="/start" component={Start} />
           <Route path="/daily" component={Daily} />
           <Route path="/play" component={Play} />
+          <Route path="/puzzle/:id">{p => <Shared key={p.id} id={p.id} />}</Route>
           <Route path="/watch" component={Watch} />
           <Route path="/watch/:id">{p => <FilmPage id={p.id} />}</Route>
           <Route><Redirect to="/" /></Route>
