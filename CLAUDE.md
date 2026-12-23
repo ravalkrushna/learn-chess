@@ -17,7 +17,8 @@ bun scripts/sculpt.ts   # only after changing the knight's or bishop's head
 
 It deploys to Vercel with `frontend/` as the root directory. `vercel.json` makes deep links such as `/learn/rook` work; any
 other host has to serve `index.html` for unknown paths too. Page views are counted once Web Analytics is turned on in the
-Vercel dashboard. The feedback link stays hidden until `FEEDBACK` in `components/feedback-link.tsx` has an address.
+Vercel dashboard. The feedback link opens a Google Form. Its address is `FEEDBACK` in `components/feedback-link.tsx`,
+and emptying it hides the link.
 To start over as a newcomer, run `localStorage.removeItem('passant')` in the console and reload.
 
 ## How it fits together
