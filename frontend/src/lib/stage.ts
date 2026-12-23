@@ -20,3 +20,6 @@ export const SHOTS = {
   map: { az: 0.42, polar: 0.8 },
   play: { az: 0, polar: 0.72 },
 } satisfies Record<string, Shot>
+
+/** One section closing above another pulls that one up, sometimes off the screen. Not every browser puts that right by itself. */
+export const keepInView = (el: HTMLElement) => { if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' }) }

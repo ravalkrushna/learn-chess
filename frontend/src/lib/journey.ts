@@ -23,7 +23,7 @@ export const currentLevel = (p: Place) => { const n = levelsDone(p); return n < 
 /** Daily puzzles, free play and films stay out of sight until you can play. Until then there is one way to go. */
 export const isOpen = (p: Place) => levelsDone(p) >= TAUGHT || p.from >= 4
 /** Lessons and levels have their own bar instead of the menu. */
-export const inLesson = (path: string) => /^\/(learn|level)\/./.test(path)
+export const inLesson = (path: string) => /^\/(learn|level|train)\/./.test(path)
 export const isNew = (p: Place) => !p.lessons.length && !p.from
 
 export const levelOf = (id: string) => LEVELS.findIndex(l => l.lessons.some(x => x.id === id))

@@ -75,6 +75,13 @@
 }
 @utility tile-accent { --face: var(--accent); color: var(--on-accent); }
 
+/* A button about to press itself: a line along its lower edge shows how long you have. It's all in the keyframes, because those win from the background that `tile` sets. */
+@utility fills { animation: fills linear both; }
+@keyframes fills {
+  from { background-image: linear-gradient(currentColor, currentColor); background-position: 0 100%; background-repeat: no-repeat; background-size: 0 6px; }
+  to { background-image: linear-gradient(currentColor, currentColor); background-position: 0 100%; background-repeat: no-repeat; background-size: 100% 6px; }
+}
+
 /* Type that slides open along its width axis, the way a rook slides along a rank. */
 @utility stretch-line { display: block; white-space: nowrap; width: max-content; font-stretch: var(--w, 100%); transition: font-stretch 0.9s cubic-bezier(0.2, 0.9, 0.2, 1); }
 @utility slide-type { font-stretch: 78%; transition: font-stretch 0.5s cubic-bezier(0.2, 0.9, 0.2, 1); }

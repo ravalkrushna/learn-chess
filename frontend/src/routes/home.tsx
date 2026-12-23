@@ -34,7 +34,7 @@ function Days() {
   )
 }
 
-const MORE = [['/play', 'Play the computer', 'Four opponents, or a friend next to you. Win, and you get new colours for your pieces.'], ['/watch', 'Watch a famous game', 'Three short masterpieces, filmed move by move on this very board.']]
+const MORE = [['/train', 'Train like a master', 'Famous checkmates, strong starts, fewer mistakes, and the best moves ever played, with you in the chair.'], ['/play', 'Play the computer', 'Four opponents, or a friend next to you. Win, and you get new colours for your pieces.'], ['/watch', 'Watch a famous game', 'Three short masterpieces, filmed move by move on this very board.']]
 const More = () => (
   <nav aria-label="More to do" className="px-5 pb-20 md:px-10">
     {MORE.map(([href, title, text]) => (

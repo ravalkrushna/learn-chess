@@ -1,4 +1,6 @@
-import { type Level, think } from './bot'
+import { type Level, mistakes, think } from './bot'
+import type { Color } from './types'
 
-self.onmessage = (e: MessageEvent<{ id: number; fen: string; level: Level }>) =>
-  self.postMessage({ id: e.data.id, move: think(e.data.fen, e.data.level) })
+type Ask = { id: number; fen: string } & ({ level: Level } | { moves: string[]; me: Color })
+self.onmessage = ({ data: d }: MessageEvent<Ask>) =>
+  self.postMessage('level' in d ? { id: d.id, move: think(d.fen, d.level) } : { slips: mistakes(d.fen, d.moves, d.me) })

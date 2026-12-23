@@ -1,11 +1,15 @@
 import { describe, expect, test } from 'bun:test'
 import { FILMS } from '../data/games'
 import bank from '../data/bank.json'
-import { DRILLS, LESSONS, LEVELS } from '../data/lessons'
+import { COURSES, EXTRAS } from '../data/courses'
+import { LESSONS as TAUGHT, LEVELS } from '../data/lessons'
 import { OPPONENTS } from '../data/opponents'
 import puzzles from '../data/puzzles.json'
-import { accepts, diffPieces, hanging, load, NAME, named, other, parseUci, solveSolo, START, uci, withTurn } from './rules'
-import type { BoardPiece } from './types'
+import { accepts, diffPieces, hanging, load, NAME, named, parseUci, solveSolo, START, uci, withTurn } from './rules'
+import type { BoardPiece, Drill } from './types'
+import { sound } from './bot'
+
+const LESSONS = [...TAUGHT, ...EXTRAS], DRILLS = LESSONS.filter((l): l is Drill => 'steps' in l)
 
 const ready = (fen: string, before?: string) => {
   const c = load(fen)
@@ -18,7 +22,7 @@ describe('lessons', () => {
     const lost: string[] = []
     for (const l of DRILLS) for (const s of l.steps) {
       let n = 0
-      const { pieces } = diffPieces([], s.fen, () => ++n), ids = pieces.filter(p => s.about?.includes(p.square)).map(p => p.id), me = s.before ? other(load(s.fen).turn()) : 'w'
+      const { pieces } = diffPieces([], s.fen, () => ++n), ids = pieces.filter(p => s.about?.includes(p.square)).map(p => p.id), me = 'look' in s ? 'w' : ready(s.fen, s.before).turn()
       expect(ids.length).toBe(s.about?.length ?? 0)
       for (const t of [s.say, s.nope]) for (const [, own, name] of t?.toLowerCase().matchAll(/\b(your )?(pawn|knight|bishop|rook|queen|king)\b/g) ?? []) {
         const on = named(t!, pieces, ids, me).filter(p => NAME[p.type] === name)
@@ -29,7 +33,7 @@ describe('lessons', () => {
   })
   test('level 0 plus one level per pawn step to the eighth rank', () => expect(LEVELS.length).toBe(7))
   test('Pip never says more than fits in one breath', () => {
-    for (const l of LESSONS) for (const s of 'steps' in l ? l.steps : [l]) for (const t of [s.say, 'done' in s && s.done, 'nope' in s && s.nope]) if (t) expect({ t, long: t.length > 80 || t.split(/[.!?]+\s/).length > 4 }).toEqual({ t, long: false })
+    for (const l of LESSONS) for (const s of 'steps' in l ? l.steps : [l]) for (const t of [s.say, 'done' in s && s.done, 'nope' in s && s.nope, ...Object.values('punish' in s ? s.punish ?? {} : {})]) if (t) expect({ t, long: t.length > 80 || t.split(/[.!?]+\s/).length > 4 }).toEqual({ t, long: false })
   })
   test('every game has a real opponent', () => { for (const l of LESSONS) if ('foe' in l) expect(OPPONENTS.map(o => o.id)).toContain(l.foe) })
   test('lesson ids are unique', () => expect(new Set(LESSONS.map(l => l.id)).size).toBe(LESSONS.length))
@@ -53,6 +57,24 @@ describe('lessons', () => {
       if (s.accept !== 'legal') expect(ok.length).toBeLessThan(legal.length)
     }
   }))
+})
+
+describe('courses', () => {
+  test('there are four, and none is empty', () => expect(COURSES.map(c => [c.id, c.lessons.length > 2])).toEqual([['set-pieces', true], ['mistakes', true], ['masters', true], ['starts', true]]))
+  test('after a careless move Pip doesn’t name a piece that may be gone by then', () => {
+    for (const l of COURSES[1].lessons) if ('steps' in l) for (const s of l.steps) for (const t of Object.values(s.punish ?? {})) expect(t).not.toMatch(/\b(pawn|knight|bishop|rook|queen)/i)
+  })
+  test('every set piece ends in checkmate, or one move before it', () => {
+    for (const l of COURSES[0].lessons) if ('steps' in l && l.id !== 'greek-gift') for (const s of l.steps) if ('line' in s) { const c = ready(s.fen, s.before); for (const m of s.line) c.move(parseUci(m)); expect([l.id, c.isCheckmate()]).toEqual([l.id, true]) }
+  })
+  test('the engine agrees which careful moves are careful, and which bait is bait', () => {
+    for (const l of COURSES[1].lessons) if ('steps' in l) for (const s of l.steps) if ('accept' in s && Array.isArray(s.accept)) {
+      const bad = Object.keys(s.punish ?? {}), fine = sound(ready(s.fen, s.before).fen())
+      for (const u of bad) expect(s.accept).not.toContain(u)
+      // Légal's trap is one move deeper than the engine looks.
+      if (!bad.includes('g4d1')) { expect(s.accept.filter(u => !fine.includes(u))).toEqual([]); expect(bad.filter(u => fine.includes(u))).toEqual([]) }
+    }
+  })
 })
 
 describe('films', () => {

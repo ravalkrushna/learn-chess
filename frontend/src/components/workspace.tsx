@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import type { Shot } from '../lib/types'
 import { BoardSlot } from './board-slot'
 
@@ -8,6 +8,8 @@ import { BoardSlot } from './board-slot'
  * a small one it gives way until the button below it fits on the screen.
  */
 export function Workspace({ shot, playable = true, onActive, children }: { shot: Shot; playable?: boolean; onActive?: () => void; children: ReactNode }) {
+  // A lesson, its end and a look back can share one address, so app.tsx doesn't notice that this is a new page.
+  useEffect(() => { scrollTo({ top: 0, behavior: 'instant' }) }, [])
   return (
     <main className="pointer-events-none md:min-h-[calc(100dvh-5rem)] md:px-10 md:pb-8 short:min-h-0 short:pb-0">
       <BoardSlot playable={playable} shot={shot} onActive={onActive} className={`board-side pointer-events-auto mx-3 md:mx-0 md:h-auto ${playable ? 'h-[clamp(13rem,100dvh-17.5rem,min(74vw,50dvh))]' : 'h-[min(70vw,30dvh)]'}`} />

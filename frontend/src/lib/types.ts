@@ -24,6 +24,8 @@ export type Step = {
   guide?: boolean
   /** Shades every square the other side can reach. */
   watched?: boolean
+  /** A wrong move is played out, so you see what it costs. The words for one particular move go here, by move. */
+  punish?: Record<string, string>
   /** What the button says, if "Next" won't do. */
   next?: string
 } & Goal
@@ -31,7 +33,7 @@ export type Step = {
 /** `onlyGlyph` limits you to that one kind of piece. */
 export type Drill = { id: string; title: string; glyph: PieceSymbol; steps: Step[]; onlyGlyph?: boolean }
 /** A game against the computer. In a `race`, the first pawn to reach the far side wins. */
-export type Match = { id: string; title: string; glyph: PieceSymbol; foe: string; say: string; fen?: string; race?: boolean }
+export type Match = { id: string; title: string; glyph: PieceSymbol; foe: string; say: string; fen?: string; me?: Color; race?: boolean }
 export type Lesson = Drill | Match
 export type Level = { title: string; blurb: string; lessons: Lesson[] }
 

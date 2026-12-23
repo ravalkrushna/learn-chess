@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { EXTRAS } from '../data/courses'
 import { LESSONS } from '../data/lessons'
 import { OPPONENTS } from '../data/opponents'
 import { think } from './bot'
@@ -48,8 +49,9 @@ test('it knows which piece it is talking about', () => {
 
 /** The same "random" games on every run. */
 const dice = (seed: number) => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648 }
-for (const l of LESSONS) if ('foe' in l) test(`following the hand wins ${l.id}`, () => {
+for (const l of [...LESSONS, ...EXTRAS]) if ('foe' in l) test(`following the hand wins ${l.id}`, () => {
   const rnd = dice(7), c = load(l.fen ?? START), foe = OPPONENTS.find(o => o.id === l.foe)!
+  if (c.turn() !== (l.me ?? 'w')) c.move(parseUci(think(c.fen(), foe.level, rnd)!))
   for (let n = 0; n < 100; n++) {
     const u = (!l.race && opening(c)?.u) || think(c.fen(), helper(c.fen(), l.race), rnd)!
     expect(objection(c, u, l.race)?.firm).toBeUndefined()

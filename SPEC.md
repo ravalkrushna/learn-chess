@@ -5,6 +5,9 @@ The first version explained too much at once: a title, a paragraph, feedback, th
 next to the board. A real user felt overwhelmed, so these rules now come before everything else:
 - *One sentence at a time*, short enough to say in one breath. A test enforces the length.
 - *One thing to press*, always in the same place, next to Pip. Settings live on other pages.
+- *Nothing to press when nothing is left to decide.* Finish a task and the next one starts by itself, after time to read what Pip says. A line
+  fills up under "Next" so nobody is surprised, and touching anything stops it: whoever turns the board isn't done looking. It waits
+  where there is something new to read, because only the reader knows when they're done, and where there is a choice, such as watching the game you just won.
 - *Watch it, do it together, do it alone.* Every new move is shown first, then done along with a hand on the board,
   then tried without help.
 - *Never name a piece without pointing at it.* A beginner stopped at "This bishop has no guard", because nobody had shown them
@@ -54,6 +57,18 @@ nothing moves. The whole view moves on one spring, so position, angle and zoom a
 **Taken pieces vanish.** They used to tumble off the board with real physics (Rapier) and ended up on top of the words. It
 was fun once and in the way ever after, so the physics went too.
 
+**Four courses stand beside the levels**, at Train in the menu. People who can play asked for more than puzzles, and these answer four different wishes:
+- *Set pieces*: seven checkmates that have a name. Each is shown with almost nothing on the board, then done alone, then found in a real game.
+- *Fewer mistakes*: what do they want, is it bait, who needs me where I stand. A careless move isn't refused, it is played out, because seeing the
+  answer teaches more than being told. The positions are the moment before a real player's mistake.
+- *Be a master*: you sit in the chair of Réti, Morphy, Anderssen, Fischer and Carlsen and find their moves. Copying a whole style of play would need an
+  engine trained on each player. Finding their most typical moves gets the same idea across.
+- *Strong starts*: two openings for White, one for Black and one trap, learned move by move, then from memory, then played on in a game that starts right there.
+They don't count towards the level, so there is still one obvious next step.
+
+**A lost game offers "What went wrong?"** It takes you back to your three most expensive moves, and then into a new game against the same opponent. It takes the
+place of "Take it back", because a third button didn't fit on a small phone. After a win nobody wants to hear about mistakes.
+
 **Reasons to come back**
 - Each weekday repaints the whole site. The page names tomorrow's colour.
 - Three puzzles a day, the same for everyone, easy to hard.
@@ -98,4 +113,5 @@ Stockfish is GPL and several megabytes. Swap it in if stronger players show up.
 - Endless levels: another 3,040 from the same source, rated 400 to 2300, none shared with the daily set. When
   nearly all have been seen, the oldest half comes back.
 - Films: Morphy's opera game (1858), the Immortal Game (1851), Légal's trap (about 1750). All public record.
+- Courses: the masters' games are public record, checked against published scores. The real-game positions come from the puzzle set above.
 - Type: Anybody, for its width axis, and Atkinson Hyperlegible, because chess notation is full of look-alikes.

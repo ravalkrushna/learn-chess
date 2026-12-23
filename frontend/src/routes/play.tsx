@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Exercise } from '../components/exercise'
 import { FriendTable } from '../components/friend-table'
 import { GameTable } from '../components/game-table'
 import { Glyph } from '../components/glyph'
@@ -12,22 +13,24 @@ import { board } from '../lib/board'
 import { useProgress } from '../lib/progress'
 import { START } from '../lib/rules'
 import { SHOTS } from '../lib/stage'
-import type { Color } from '../lib/types'
+import type { Color, Drill } from '../lib/types'
 
 /** Without a `foe` it's two people at one screen. */
 type Game = { foe?: (typeof OPPONENTS)[number]; me: Color }
 
 export function Play() {
-  const [game, setGame] = useState<Game | null>(null), [film, setFilm] = useState<Reel>()
+  const [game, setGame] = useState<Game | null>(null), [film, setFilm] = useState<Reel>(), [review, setReview] = useState<Drill>()
   useEffect(() => { if (!game) board.show(START, { origin: 'e4' }) }, [game])
   // The address stays the same, so the page has to be told to start at the top. Otherwise the board is half out of sight.
-  useEffect(() => { scrollTo({ top: 0, behavior: 'instant' }) }, [game, film])
+  useEffect(() => { scrollTo({ top: 0, behavior: 'instant' }) }, [game, film, review])
   if (!game) return <Workspace shot={SHOTS.play} playable={false}><Setup start={setGame} /></Workspace>
   if (film) return <Projector film={film} next={{ label: 'Play again', go: () => setFilm(undefined) }} />
+  // Straight into a new game afterwards, while you still remember what to do better.
+  if (review) return <Exercise bar={false} lesson={review} complete={() => setReview(undefined)} />
   return (
     <Workspace shot={SHOTS.play}>
       <h1 className="sr-only">{game.foe ? `You against ${game.foe.name}` : 'White against Black'}</h1>
-      {game.foe ? <GameTable foe={game.foe} me={game.me} onWatch={setFilm} /> : <FriendTable onWatch={setFilm} />}
+      {game.foe ? <GameTable foe={game.foe} me={game.me} onWatch={setFilm} onReview={setReview} /> : <FriendTable onWatch={setFilm} />}
       <button className="mt-7 self-start font-semibold underline decoration-2 underline-offset-4" onClick={() => setGame(null)}>Change opponent</button>
     </Workspace>
   )

@@ -1,5 +1,5 @@
-import { expect, test } from 'bun:test'
-import { think } from './bot'
+import { describe, expect, test } from 'bun:test'
+import { mistakes, slip, sound, think } from './bot'
 import { load, parseUci, START } from './rules'
 
 const sharp = { depth: 3, blunder: 0 }
@@ -15,4 +15,35 @@ test('answers a full middlegame quickly and legally', () => {
   load(fen).move(parseUci(m))
   expect(performance.now() - t).toBeLessThan(4000)
   load(START).move(parseUci(think(START, sharp)!))
+})
+
+describe('looking for mistakes', () => {
+  const HANG = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4'
+  test('leaving a mate in one is a mistake, and it knows the punishment', () => {
+    const m = slip('rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2', 'g2g4')!
+    expect(m.because).toBe('d8h4')
+    expect(m.accept).not.toContain('g2g4')
+    expect(m.accept.length).toBeGreaterThan(3)
+  })
+  test('giving away a piece is a mistake', () => {
+    const m = slip(HANG, 'f3e5')! // the knight on c6 guards e5
+    expect(m.because).toBe('c6e5')
+    expect(m.accept).toContain('e1g1')
+  })
+  test('walking past a free piece is a missed chance, not a loss', () => {
+    const m = slip('6k1/pp3ppp/2n5/3b4/8/8/5PPP/3R2K1 w - - 0 1', 'h2h3')!
+    expect(m.missed).toBe(true); expect(m.accept).toEqual(['d1d5'])
+    expect(slip(HANG, 'f3e5')!.missed).toBe(false)
+  })
+  test('sound moves are the ones that give nothing away, best first', () => {
+    const fine = sound('6k1/5pbp/6p1/8/3N4/8/5PPP/3R2K1 w - - 0 1')
+    expect(fine).toContain('d1d2'); expect(fine).not.toContain('d1a1')
+  })
+  test('a sensible move is not', () => { expect(slip(HANG, 'e1g1')).toBeUndefined(); expect(slip(HANG, 'd2d3')).toBeUndefined() })
+  test('nothing is a mistake when every move loses', () => expect(slip('7k/8/8/8/8/r7/1r6/6K1 w - - 0 1', 'g1h1')).toBeUndefined())
+  test('a game gives back your own worst moves, in the order you played them', () => {
+    const found = mistakes(START, ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'c4f7', 'e8f7', 'g1f3', 'g8f6', 'f3e5', 'c6e5'], 'w')
+    expect(found.map(m => m.avoid)).toEqual(['c4f7', 'f3e5'])
+    expect(mistakes(START, ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'c4f7', 'e8f7'], 'b')).toEqual([])
+  })
 })

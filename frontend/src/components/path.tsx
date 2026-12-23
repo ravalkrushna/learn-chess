@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
-import { Link } from 'wouter'
 import { LEVELS } from '../data/lessons'
 import { board } from '../lib/board'
 import { levelsDone, nextUp, pathFen, TAUGHT } from '../lib/journey'
 import { useProgress } from '../lib/progress'
+import { keepInView } from '../lib/stage'
 import type { Marks } from '../lib/types'
-import { Glyph } from './glyph'
 import { InfinityMark } from './infinity-mark'
+import { LessonTiles } from './lesson-tiles'
 import { Tick } from './level-end'
 
 /** Your pawn on its way up, with the squares it has already crossed lit behind it. */
@@ -24,29 +24,18 @@ export function Path() {
         const finished = i < done, here = i === done
         return (
           <li key={l.title}>
-            <details name="level" open={here}>
+            <details name="level" open={here} onToggle={e => { if (e.currentTarget.open) keepInView(e.currentTarget) }}>
               <Row n={i} state={finished ? 'done' : here ? 'here' : 'ahead'} title={l.title} />
               <div className="pb-8 pl-16 md:pl-24">
                 <p className="max-w-[44ch]">{l.blurb}</p>
-                <ul className="mt-5 flex flex-wrap gap-x-2.5 gap-y-4">
-                  {l.lessons.map(x => {
-                    const ok = p.lessons.includes(x.id), now = here && next.href.endsWith(`/${x.id}`)
-                    return (
-                      <li key={x.id}>
-                        <Link href={`/learn/${x.id}`} aria-current={now ? 'step' : undefined} className={`tile px-3.5 py-2 text-[0.94rem] ${now ? 'tile-accent' : ''} ${ok ? '[--face:var(--black)] [--rise:1px] text-white' : ''}`}>
-                          {ok ? <Tick className="size-4" /> : <Glyph type={x.glyph} className="size-5" />}{x.title}{ok && <span className="sr-only"> (finished)</span>}
-                        </Link>
-                      </li>
-                    )
-                  })}
-                </ul>
+                <LessonTiles base="/learn" lessons={l.lessons} next={here ? next.href : undefined} />
               </div>
             </details>
           </li>
         )
       })}
       <li>
-        <details name="level" open={endless}>
+        <details name="level" open={endless} onToggle={e => { if (e.currentTarget.open) keepInView(e.currentTarget) }}>
           <Row n={<InfinityMark className="w-11 md:w-16" />} state={endless ? 'here' : 'ahead'} title={endless ? `Endless, now at level ${p.endless.level}` : 'Level 7 and on, without end'} />
           <div className="pb-8 pl-16 md:pl-24">
             <p className="max-w-[44ch]">Five puzzles a level, picked to match how well you’re doing, and a whole game every fifth level. There are thousands, so you won’t run out.</p>

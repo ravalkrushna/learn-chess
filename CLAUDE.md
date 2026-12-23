@@ -28,6 +28,13 @@ To start over as a newcomer, run `localStorage.removeItem('passant')` in the con
   learner's rating, and a full game every fifth level. `isOpen()` decides when the menu appears.
 - **`components/guide.tsx` is the only place words and buttons go** in lessons, puzzles and games: Pip, one sentence, one
   button. Lessons and levels have `LessonBar` where other pages have the menu.
+- **`components/onward.tsx` is the button that leads on, and it presses itself** after `goesOnAfter` (`lib/pace.ts`). Any touch, key or scroll stops the
+  count. It isn't used where there is something to choose (after a game) or to read (`look` steps get no time, so they wait).
+- **The courses at `/train`** are data in `data/courses.ts`, beside the levels and never part of `nextUp`. `follow` turns the moves of a famous game or an
+  opening into steps, with Pip's words keyed by ply. Their lessons are ordinary lessons, so the same tests prove them. The page is loaded separately (`late` in
+  `app.tsx`), because replaying all those games takes a moment at start-up.
+- **`punish` on a step** plays a careless move out: the bot answers, Pip says what it cost, and the step starts over. After a lost game "What went
+  wrong?" makes such steps from your own worst moves (`mistakes` in `lib/bot.ts`, `lib/review.ts`), in a worker of its own.
 - **The hand** is `useBoard.setState({ hand: { from, to } })`. `scene/hand.tsx` moves it, and only those two squares light up.
 - **Pip's face** is `components/pip.tsx`. `scene/gaze.tsx` turns his eyes (`#eyes`) towards the piece being moved, `inDanger` in `lib/board.ts` makes him
   worry, and tapping him reads his sentence aloud (`speak` in `lib/sound.ts`), unless the sound is off.
@@ -86,6 +93,9 @@ To start over as a newcomer, run `localStorage.removeItem('passant')` in the con
 - Pieces don't change colour with the day, only when the visitor picks another set. Sets are listed in `data/sets.ts` and coloured in `index.css`
   (`--boxwood` and `--ebony` under `data-pieces`). A new one has to be readable on all seven boards: a test checks the dark side, look at the light side yourself.
 - Teaching boards often have no kings. Load them with `load()` from `lib/rules.ts`, not `new Chess(fen)`.
+- `accept` lists in the "Fewer mistakes" course are what `sound` in `lib/bot.ts` returns, best first, because the hand shows the first one. A test
+  compares them, so changing how the bot scores a position can fail it. The bot looks three moves deep and can't see Légal's trap.
+- In `punish` texts don't name a piece: the one Pip means has just been taken, and the tag would land on another one.
 - `lib/bot.ts` uses chess.js private methods for speed. Run the bot test after upgrading chess.js.
 - The address stays `/play` from choosing an opponent to the end of the film, so `routes/play.tsx` scrolls to the top itself.
 - Changing the shape of saved progress needs a new `version` and a step in `migrate` (`lib/progress.ts`).

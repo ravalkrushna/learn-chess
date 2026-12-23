@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Redirect, useLocation } from 'wouter'
+import { Exercise } from '../components/exercise'
 import { GameTable } from '../components/game-table'
-import { Guide } from '../components/guide'
 import { LessonBar } from '../components/lesson-bar'
 import { LevelEnd } from '../components/level-end'
 import { Projector } from '../components/projector'
@@ -9,11 +9,10 @@ import { Workspace } from '../components/workspace'
 import type { Reel } from '../data/games'
 import { LESSONS, LEVELS } from '../data/lessons'
 import { OPPONENTS } from '../data/opponents'
-import { useStep } from '../hooks/use-step'
 import { levelOf, levelsDone, nextUp } from '../lib/journey'
 import { useProgress } from '../lib/progress'
 import { SHOTS } from '../lib/stage'
-import type { Drill, Lesson as LessonType } from '../lib/types'
+import type { Lesson as LessonType } from '../lib/types'
 
 export function Lesson({ id }: { id: string }) {
   const lesson = LESSONS.find(l => l.id === id)
@@ -21,7 +20,7 @@ export function Lesson({ id }: { id: string }) {
 }
 
 function Run({ lesson }: { lesson: LessonType }) {
-  const [, go] = useLocation(), n = levelOf(lesson.id), [climb, setClimb] = useState<[number, number]>(), [film, setFilm] = useState<Reel>()
+  const [, go] = useLocation(), n = levelOf(lesson.id), [climb, setClimb] = useState<[number, number]>()
 
   /** Straight on to the next lesson, unless that was the last one of the level. */
   const complete = () => {
@@ -34,30 +33,19 @@ function Run({ lesson }: { lesson: LessonType }) {
   }
 
   if (climb) return <><div className="h-16 md:h-20" /><Workspace shot={SHOTS.map} playable={false}><LevelEnd n={n} from={climb[0]} to={climb[1]} /></Workspace></>
-  if (film) return <Projector film={film} next={{ label: 'Next', go: complete }} />
-  if ('steps' in lesson) return <Exercise lesson={lesson} complete={complete} />
-  return (
-    <>
-      <LessonBar title={lesson.title} />
-      <Workspace shot={SHOTS.play}>
-        <GameTable coach foe={OPPONENTS.find(o => o.id === lesson.foe)!} fen={lesson.fen} race={lesson.race} intro={lesson.say} next={{ label: 'Next', go: complete }} onWatch={setFilm} />
-      </Workspace>
-    </>
-  )
+  return <Runner lesson={lesson} complete={complete} />
 }
 
-function Exercise({ lesson, complete }: { lesson: Drill; complete: () => void }) {
-  const [i, setI] = useState(0), step = lesson.steps[i], main = useRef<HTMLButtonElement>(null)
-  const s = useStep(step, { only: lesson.onlyGlyph ? lesson.glyph : undefined }), done = s.phase === 'done'
-  useEffect(() => { if (done) main.current?.focus({ preventScroll: true }) }, [done, i])
+/** One lesson: steps to solve, or a game with Pip at your side. `back` is where the cross leads. */
+export function Runner({ lesson, back, complete }: { lesson: LessonType; back?: string; complete: () => void }) {
+  const [film, setFilm] = useState<Reel>()
+  if (film) return <Projector film={film} next={{ label: 'Next', go: complete }} />
+  if ('steps' in lesson) return <Exercise lesson={lesson} back={back} complete={complete} />
   return (
     <>
-      <LessonBar title={lesson.title} total={lesson.steps.length} at={done ? i + 1 : i} />
+      <LessonBar title={lesson.title} back={back} />
       <Workspace shot={SHOTS.play}>
-        <Guide say={s.note || step.say} mood={s.phase === 'wrong' ? 'oops' : done && step.done ? 'happy' : 'hi'}>
-          {done ? <button ref={main} className="tile tile-accent px-8 py-4 text-xl" onClick={() => (i + 1 === lesson.steps.length ? complete() : setI(i + 1))}>{step.next ?? 'Next'}</button>
-            : s.phase !== 'watch' && !step.guide && <button className="tile text-lg" onClick={s.help}>Show me</button>}
-        </Guide>
+        <GameTable coach foe={OPPONENTS.find(o => o.id === lesson.foe)!} me={lesson.me} fen={lesson.fen} race={lesson.race} intro={lesson.say} next={{ label: 'Next', go: complete }} onWatch={setFilm} />
       </Workspace>
     </>
   )

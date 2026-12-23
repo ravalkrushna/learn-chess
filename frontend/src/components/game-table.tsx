@@ -2,14 +2,15 @@ import type { Chess } from 'chess.js'
 import { useEffect, useRef, useState } from 'react'
 import type { Reel } from '../data/games'
 import { OPPONENTS } from '../data/opponents'
-import { askBot } from '../lib/ask-bot'
+import { askBot, askMistakes } from '../lib/ask-bot'
 import { board, useBoard } from '../lib/board'
 import { advice, drawn, helper, objection, opening } from '../lib/coach'
-import { homeMovie } from '../lib/film'
+import { homeMovie, reel } from '../lib/film'
 import { useProgress } from '../lib/progress'
+import { review } from '../lib/review'
 import { checked, hanging, load, NAME, parseUci, START, VALUE } from '../lib/rules'
 import { sound } from '../lib/sound'
-import type { Color, Square } from '../lib/types'
+import type { Color, Drill, Square } from '../lib/types'
 import { Guide } from './guide'
 import type { Mood } from './pip'
 
@@ -25,12 +26,14 @@ type Props = {
   next?: { label: string; go: () => void }
   /** Shows the game you just won as a film. */
   onWatch: (film: Reel) => void
+  /** Goes over the mistakes of a game you didn't win. */
+  onReview?: (mistakes: Drill) => void
 }
 
 /** A game against the computer. */
-export function GameTable({ foe, me = 'w', fen = START, race, intro, coach, next, onWatch }: Props) {
+export function GameTable({ foe, me = 'w', fen = START, race, intro, coach, next, onWatch, onReview }: Props) {
   /** Every move so far. The game itself forgets them when `simple` steps in. */
-  const log = useRef<string[]>([])
+  const log = useRef<string[]>([]), slips = useRef<ReturnType<typeof askMistakes>>(undefined)
   const g = useRef<Chess>(null!), alive = useRef(0), warned = useRef(false), idea = useRef<{ fen: string; say?: string; move: Promise<string | null> }>(undefined), idle = useRef<ReturnType<typeof setTimeout>>(undefined), main = useRef<HTMLButtonElement>(null)
   const [say, setSay] = useState<[string, Mood?]>(['']), [over, setOver] = useState<'won' | 'not' | null>(null)
   const [busy, setBusy] = useState(false), [moved, setMoved] = useState(false), [round, setRound] = useState(0)
@@ -46,6 +49,7 @@ export function GameTable({ foe, me = 'w', fen = START, race, intro, coach, next
     alive.current++ // anything still being thought about no longer matters
     const won = home ? last.color === me : c.isCheckmate() && c.turn() !== me
     setBusy(false); setOver(won ? 'won' : 'not'); useBoard.setState({ side: null })
+    if (!won && onReview) slips.current = askMistakes(fen, reel({ fen, moves: log.current.join(' ') }).moves, me)
     const first = won && !coach && !useProgress.getState().beaten.includes(foe.id)
     if (won) { useProgress.getState().beat(foe.id); setTimeout(sound.win, 700); board.wave(last!.to, 1.1) }
     tell(won ? [home ? 'You got there first. You win!' : first ? 'Checkmate! You won new colours for your pieces. Find them under Play.' : 'Checkmate! You won!', 'happy']
@@ -114,8 +118,8 @@ export function GameTable({ foe, me = 'w', fen = START, race, intro, coach, next
 
   useEffect(() => {
     g.current = load(fen); log.current = []; setOver(null); setMoved(false)
-    board.show(fen, { side: me === 'w' ? me : null, flip: me === 'b', onMove, onNo: (why, at) => tell([why], at) })
-    if (me === 'b') { tell([`${foe.name} goes first.`]); void reply() } else void yourTurn([intro ?? 'You’re white, so you go first.'])
+    board.show(fen, { side: g.current.turn() === me ? me : null, flip: me === 'b', onMove, onNo: (why, at) => tell([why], at) })
+    if (g.current.turn() !== me) { tell([intro ?? `${foe.name} goes first.`]); void reply() } else void yourTurn([intro ?? 'You’re white, so you go first.'])
     // The counter also cancels a reply that is still being thought about.
     return () => { alive.current++; clearTimeout(idle.current) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -129,13 +133,21 @@ export function GameTable({ foe, me = 'w', fen = START, race, intro, coach, next
     log.current = c.history(); board.jump(c.fen(), checked(c)); setOver(null); void yourTurn(['Taken back. Have another look.'])
   }
   const restart = () => setRound(r => r + 1)
+  const lookBack = async () => {
+    const turn = alive.current
+    tell(['Let me look back at your game…', 'think'])
+    const found = await slips.current!
+    if (turn !== alive.current) return
+    if (found.length) onReview!(review(found))
+    else tell(['I can’t find one big mistake. That was close!'])
+  }
 
   return (
     <Guide say={say[0]} mood={say[1]}>
       {over === 'won' && next ? <button ref={main} className="tile tile-accent px-8 py-4 text-xl" onClick={next.go}>{next.label}</button>
         : over ? <button ref={main} className="tile tile-accent px-8 py-4 text-xl" onClick={restart}>{over === 'won' ? 'Play again' : 'Try again'}</button>
         : <button className="tile text-lg" onClick={help} disabled={busy}>Show me</button>}
-      {!coach && moved && over !== 'won' && <button className="tile text-lg" onClick={undo}>Take it back</button>}
+      {!coach && moved && over !== 'won' && (over && onReview ? <button className="tile text-lg" onClick={lookBack}>What went wrong?</button> : <button className="tile text-lg" onClick={undo}>Take it back</button>)}
       {over === 'won' && <button className="font-semibold underline decoration-2 underline-offset-4" onClick={() => onWatch(homeMovie(fen, log.current, { me, foe: foe.name }))}>Watch your win</button>}
       {over === 'not' && next && <button className="font-semibold underline decoration-2 underline-offset-4" onClick={next.go}>Skip this game</button>}
     </Guide>

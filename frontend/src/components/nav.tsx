@@ -4,7 +4,7 @@ import { currentLevel, inLesson, isNew, isOpen } from '../lib/journey'
 import { useProgress } from '../lib/progress'
 import { Glyph } from './glyph'
 
-const LINKS = [['/learn', 'Learn', 'p'], ['/daily', 'Daily', 'k'], ['/play', 'Play', 'n'], ['/watch', 'Watch', 'q']] as const
+const LINKS = [['/learn', 'Learn', 'p'], ['/train', 'Train', 'b'], ['/daily', 'Daily', 'k'], ['/play', 'Play', 'n'], ['/watch', 'Watch', 'q']] as const
 
 /** Beginners get no menu at all: there is one way to go, and the page already points at it. */
 export function Nav() {

@@ -1,4 +1,4 @@
-import { load, uci, VALUE } from './rules'
+import { load, parseUci, uci, VALUE } from './rules'
 import type { Color, PieceSymbol } from './types'
 
 /** In a `race`, reaching the far side with a pawn wins on the spot. */
@@ -85,4 +85,41 @@ export function think(fen: string, { depth, blunder, race }: Level, random = Mat
   }
   const m = best[Math.floor(random() * best.length)]
   return name(m.from) + name(m.to) + (m.promotion ?? '')
+}
+
+/** A move that cost you something. `accept` is what you could have played, best first. `missed` means nothing was lost, but there was something to win. */
+export type Slip = { fen: string; avoid: string; because: string; accept: string[]; missed: boolean; cost: number }
+const LOOK = 3, BAD = 150, FINE = 90 // in hundredths of a pawn. A pawn is no lesson, a piece is.
+const after = (f: Fast, u: string) => {
+  f._makeMove(f._moves({ legal: true }).find(m => name(m.from) + name(m.to) + (m.promotion ?? '') === u)!)
+  const v = -search(f, LOOK - 1, -Infinity, Infinity)
+  f._undoMove()
+  return v
+}
+
+/** Every move that is about as good as the best one, best first. */
+export function sound(fen: string) {
+  const c = load(fen), f = c as unknown as Fast, all = c.moves({ verbose: true }).map(m => ({ u: uci(m), v: after(f, uci(m)) })).sort((a, b) => b.v - a.v)
+  return all.filter(m => m.v >= all[0].v - FINE).map(m => m.u)
+}
+
+/** What this move cost, and what you had left. */
+function price(fen: string, u: string) {
+  const f = load(fen) as unknown as Fast, top = search(f, LOOK, -Infinity, Infinity), got = after(f, u)
+  // Lost anyway, or still winning by a mile: nothing to learn from that.
+  return { got, had: score(f), cost: top < -900 || got > 900 ? 0 : Math.min(top, 1500) - Math.max(got, -1500) }
+}
+
+export function slip(fen: string, u: string): Slip | undefined {
+  const { got, had, cost } = price(fen, u); if (cost < BAD) return
+  const c = load(fen); c.move(parseUci(u))
+  const because = think(c.fen(), { depth: LOOK, blunder: 0 }, () => 0)
+  return because ? { fen, avoid: u, because, accept: sound(fen).filter(m => m !== u), missed: got > had - BAD, cost } : undefined
+}
+
+/** The three most expensive moves `me` made in a game, in the order they were played. */
+export function mistakes(fen: string, moves: string[], me: Color): Slip[] {
+  const c = load(fen), mine: { fen: string; u: string; cost: number; at: number }[] = []
+  moves.forEach((u, at) => { if (c.turn() === me) mine.push({ fen: c.fen(), u, cost: price(c.fen(), u).cost, at }); c.move(parseUci(u)) })
+  return mine.filter(m => m.cost >= BAD).sort((a, b) => b.cost - a.cost).slice(0, 3).sort((a, b) => a.at - b.at).flatMap(m => slip(m.fen, m.u) ?? [])
 }

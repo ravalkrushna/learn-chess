@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { askBot } from '../lib/ask-bot'
 import { board, targets, useBoard } from '../lib/board'
-import { accepts, checked, load, other, parseUci, shade, solveSolo, soloDone, type Solo, uci, withTurn } from '../lib/rules'
+import { accepts, checked, load, NAME, other, parseUci, shade, solveSolo, soloDone, type Solo, uci, withTurn } from '../lib/rules'
 import { sound } from '../lib/sound'
 import type { Color, Marks, PieceSymbol, Square, Step } from '../lib/types'
 
@@ -51,7 +52,8 @@ export function useStep(step: Step, { only, coach = true, onDone, onWrong }: { o
     const wait = () => { clearTimeout(r.idle); if (coach) r.idle = setTimeout(help, PATIENCE) }
     const ready = () => { if (coach && (step.guide || r.slips > 1)) help(); else wait() }
     const off = useBoard.subscribe((s, p) => { if (s.selected && s.selected !== p.selected && !s.hand) wait() })
-    const stop = () => { off(); clearTimeout(r.idle); r.timers.forEach(clearTimeout); r.timers = [] }
+    let live = true
+    const stop = () => { live = false; off(); clearTimeout(r.idle); r.timers.forEach(clearTimeout); r.timers = [] }
     /** The board at rest: a king in check stands out, and dangerous squares are shaded if the step asks for it. */
     const rest = (): Marks => { const { fen } = useBoard.getState(); return { ...(step.watched && shade(fen, r.me)), ...checked(load(fen)) } }
     /** An impossible move is no mistake. Say why nothing happened, then go back to the task. */
@@ -71,7 +73,16 @@ export function useStep(step: Step, { only, coach = true, onDone, onWrong }: { o
     }
     const again = (why: string) => {
       r.slips++; useBoard.setState({ side: null })
-      later(650, () => oops(why)); later(2900, () => setRound(n => n + 1))
+      later(650, () => oops(why)); later(650 + Math.max(2250, why.length * 50), () => setRound(n => n + 1))
+    }
+
+    /** Their best answer to a careless move. Seeing it says more than being told. */
+    const punish = async (u: string, fen: string) => {
+      const b = await askBot(fen, { depth: 3, blunder: 0 }); if (!live || !b) return
+      later(700, () => {
+        const m = board.play(b); board.about(m.to)
+        again(step.punish![u] ?? (m.san.endsWith('#') ? 'That’s checkmate! Let’s take it back.' : m.captured ? `Their ${NAME[m.piece]} took your ${NAME[m.captured]}! Let’s take it back.` : step.nope ?? 'That helps them. Let’s take it back.'))
+      })
     }
 
     if ('look' in step) { show({ marks: { ...(step.watched && shade(step.fen, r.me)), ...step.look } }); setPhase('done'); return stop }
@@ -127,6 +138,7 @@ export function useStep(step: Step, { only, coach = true, onDone, onWrong }: { o
         return later(700, () => { board.play(step.line[r.at++]); useBoard.setState({ side: r.me }); later(600, ready) })
       }
       if (!('accept' in step)) return
+      if (!accepts(step.accept, m) && step.punish && !c.isGameOver()) { board.play(u); useBoard.setState({ side: null }); return void punish(u, c.fen()) }
       if (!accepts(step.accept, m)) return wrong(to, c.isStalemate() ? 'Now he can’t move, but he isn’t in check. Then nobody wins!' : undefined)
       board.play(u); finish(m.to)
     }
